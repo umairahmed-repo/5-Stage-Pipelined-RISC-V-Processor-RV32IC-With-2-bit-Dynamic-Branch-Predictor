@@ -2,27 +2,27 @@
 
 module proj_ALU (
 
-	output logic signed [`ALU_SRC_WIDTH-1:0] 	aluResult,
-	input  logic signed [`ALU_SRC_WIDTH-1:0] 	srcA,
-	input  logic signed [`ALU_SRC_WIDTH-1:0] 	srcB,
-	input  logic [3:0] 				aluSelect
+	output logic signed [`ALU_SRC_WIDTH-1:0] 	alu_result,		// ALU result
+	input  logic signed [`ALU_SRC_WIDTH-1:0] 	alu_src_a,		// Operand 1
+	input  logic signed [`ALU_SRC_WIDTH-1:0] 	alu_src_b,		// Operand 2
+	input  logic [3:0] 				alu_select		// Op select
 	
 );
 
 	always @(*) begin
-		case (aluSelect)
-			4'b0000: aluResult = srcA + srcB;						//add, addi	
-			4'b0001: aluResult = srcA - srcB;						//sub
-			4'b0010: aluResult = srcA ^ srcB;						//xor, xori
-			4'b0011: aluResult = srcA | srcB;						//or, ori
-			4'b0100: aluResult = srcA & srcB;						//and, andi
-			4'b0101: aluResult = srcA << srcB[4:0];						//sll, slli
-			4'b0110: aluResult = srcA >> srcB[4:0];						//srl, srli
-			4'b0111: aluResult = srcA >>> srcB[4:0];					//sra, srai
-			4'b1000: aluResult = ((srcA < srcB) ? 1: 0 );					//slt, slti, blt
-			4'b1001: aluResult = (($unsigned(srcA) < $unsigned(srcB)) ? 1: 0 );		//sltu, sltiu, bltu
-			4'b1010: aluResult = srcB;							//LUI
-			default: aluResult = 32'h00000000;
+		case (alu_select)
+			4'b0000: alu_result = alu_src_a + alu_src_b;						//add, addi	
+			4'b0001: alu_result = alu_src_a - alu_src_b;						//sub
+			4'b0010: alu_result = alu_src_a ^ alu_src_b;						//xor, xori
+			4'b0011: alu_result = alu_src_a | alu_src_b;						//or, ori
+			4'b0100: alu_result = alu_src_a & alu_src_b;						//and, andi
+			4'b0101: alu_result = alu_src_a << alu_src_b[4:0];					//sll, slli
+			4'b0110: alu_result = alu_src_a >> alu_src_b[4:0];					//srl, srli
+			4'b0111: alu_result = alu_src_a >>> alu_src_b[4:0];					//sra, srai
+			4'b1000: alu_result = ((alu_src_a < alu_src_b) ? 1: 0 );				//slt, slti, blt
+			4'b1001: alu_result = (($unsigned(alu_src_a) < $unsigned(alu_src_b)) ? 1: 0 );		//sltu, sltiu, bltu
+			4'b1010: alu_result = alu_src_b;							//LUI
+			default: alu_result = 32'h00000000;
 		endcase
 	end
 

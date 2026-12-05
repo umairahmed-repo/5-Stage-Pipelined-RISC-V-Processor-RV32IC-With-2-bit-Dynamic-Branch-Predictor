@@ -1,11 +1,11 @@
 module proj_pcAdder (
 
-	output logic [31:0] 	pcPlus4,
-	input  logic [31:0] 	adderIn,
-	input  logic 		pcIsCompressed
+	output logic [31:0] 	pc_plus_4,
+	input  logic [31:0] 	pc_adder_in,
+	input  logic 		pc_is_compressed
 
 );
 
-	assign	pcPlus4 = (pcIsCompressed === 1'b1 ) ? (adderIn + 2) : (adderIn + 4);
+	assign	pc_plus_4 = (pc_is_compressed === 1'b1 ) ? (pc_adder_in + 2) : (pc_adder_in + 4);
 
 endmodule

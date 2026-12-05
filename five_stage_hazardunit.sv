@@ -1,52 +1,52 @@
 module proj_hazardDetUnit (
 
-	output logic 		hdStall,
-	output logic 		hdFlush,
-	input  logic 		hdPcSelBranch,
-	input  logic 		hdPcSelJump,
-	input  logic 		hdPrediction,
-	input  logic [31:0] 	hdInstId,
-	input  logic [31:0] 	hdInstEx,
-	input  logic [31:0] 	hdAluResult,
-	input  logic [31:0] 	hdPredictedPc
+	output logic 		hd_stall,			// Stall the pipeline
+	output logic 		hd_flush,			// Flush the pipeline
+	input  logic 		hd_pcsel_branch,		// Branch is taken 
+	input  logic 		hd_pcsel_jump,			// Jump instruction
+	input  logic 		hd_br_prediction,		// BHT prediction - T/NT
+	input  logic [31:0] 	hd_inst_d,			// Instruction from decode stage
+	input  logic [31:0] 	hd_inst_e,			// Instruction from execute stage
+	input  logic [31:0] 	hd_alu_result,			// ALU result - correct branchaddr
+	input  logic [31:0] 	hd_predicted_pc			// Predicted PC from BTB
 
 );
 
-	logic [4:0] rdEx, rs1Id, rs2Id;
-	logic [6:0] opCodeEx;
+	logic [4:0] hd_rd_ex, hd_rs1_d, hd_rs2_d;
+	logic [6:0] hd_opcode_ex;
 
-	assign opCodeEx = hdInstEx[6:0];
-	assign rdEx     = hdInstEx[11:7];
-	assign rs1Id    = hdInstId[19:15];
-	assign rs2Id    = hdInstId[24:20];
+	assign hd_opcode_ex = hd_inst_e[6:0];
+	assign hd_rd_ex     = hd_inst_e[11:7];
+	assign hd_rs1_d     = hd_inst_d[19:15];
+	assign hd_rs2_d     = hd_inst_d[24:20];
 
 	always_comb begin
 		// Nessary stall if lw instruction has a dependency in following instruction
-		if (((rdEx == rs1Id) || (rdEx == rs2Id)) && (rdEx != 5'b00000) && (opCodeEx == 7'b0000011)) 
-			hdStall = 1'b1;
+		if (((hd_rd_ex == hd_rs1_d) || (hd_rd_ex == hd_rs2_d)) && (hd_rd_ex != 5'b00000) && (hd_opcode_ex == 7'b0000011)) 
+			hd_stall = 1'b1;
 		else
-			hdStall = 1'b0;
+			hd_stall = 1'b0;
 
 		// Flush in case of jump and if branch is taken
-		if(hdPrediction && hdPcSelBranch && (hdPredictedPc!=hdAluResult) && opCodeEx == 7'b1100011)
-			hdFlush = 1'b1;
+		if(hd_br_prediction && hd_pcsel_branch && (hd_predicted_pc!=hd_alu_result) && hd_opcode_ex == 7'b1100011)
+			hd_flush = 1'b1;
 		// Flush if prediction is not taken and actual outcome is taken
-		else if (hdPcSelBranch && !hdPrediction && opCodeEx == 7'b1100011) 
-			hdFlush = 1'b1;
+		else if (hd_pcsel_branch && !hd_br_prediction && hd_opcode_ex == 7'b1100011) 
+			hd_flush = 1'b1;
 		// Flush if prediction is taken and actual outcome is not taken
-		else if(hdPrediction && !hdPcSelBranch && opCodeEx == 7'b1100011)
-			hdFlush = 1'b1;
+		else if(hd_br_prediction && !hd_pcsel_branch && hd_opcode_ex == 7'b1100011)
+			hd_flush = 1'b1;
 		else
-			hdFlush = 1'b0;
+			hd_flush = 1'b0;
 
 		// Flush for jump and jalr instruction
-		if (hdPcSelJump && (opCodeEx == 7'b1101111 || opCodeEx == 7'b1100111)) 
-			hdFlush = 1'b1;
+		if (hd_pcsel_jump && (hd_opcode_ex == 7'b1101111 || hd_opcode_ex == 7'b1100111)) 
+			hd_flush = 1'b1;
 
 		// Flush if not a branch instruction and branch is taken
 		// WRONG READ FROM BTB BECAUSE TAGS MATCHED
-		if (opCodeEx != 7'b1100011 && hdPcSelBranch) 
-			hdFlush = 1'b1;
+		if (hd_opcode_ex != 7'b1100011 && hd_pcsel_branch) 
+			hd_flush = 1'b1;
 
 	end
 

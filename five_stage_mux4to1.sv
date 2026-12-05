@@ -2,19 +2,19 @@ module proj_mux4x1 #(
 	parameter MUXWIDTH = 32
 ) (
 
-	output logic [MUXWIDTH-1:0] 	muxOut,
-	input  logic [MUXWIDTH-1:0] 	muxIn1, muxIn2, muxIn3, muxIn4,
-	input  logic [1:0] 		muxSel //{flush, stall}
+	output logic [MUXWIDTH-1:0] 	mux_out,
+	input  logic [MUXWIDTH-1:0] 	mux_in1, mux_in2, mux_in3, mux_in4,
+	input  logic [1:0] 		mux_sel //{flush, stall}
 
 );
 
 	always_comb begin
-		case (muxSel)
-			2'b00:	muxOut = muxIn1; 		// inst
-			2'b01:	muxOut = muxIn2;		// RegOut
-			2'b10:	muxOut = muxIn3;		// nop
-			2'b11:	muxOut = muxIn4;		// nop
-			default : muxOut = 'h0000033; 		// recheck
+		case (mux_sel)
+			2'b00:	mux_out = mux_in1;
+			2'b01:	mux_out = mux_in2;
+			2'b10:	mux_out = mux_in3;
+			2'b11:	mux_out = mux_in4;
+			default : mux_out = 'h0000033;
 		endcase
 	end
 

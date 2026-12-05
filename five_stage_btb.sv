@@ -1,74 +1,50 @@
 `include "five_stage_defines.svh"
 
-// typedef struct packed {
-
-// 	logic		valid;
-// 	logic		Lru;
-// 	logic [31:0]	predictedPc;
-// 	logic [4:0]	tag;
-
-// } structBTB;
-
 module proj_btb (
 
 	input  logic 		clk,
 	input  logic 		rst,
-	input  logic 		btbWriteEn,
-	input  logic 		hitExStage,
-	output logic		btbHit,
-	output logic [31:0]	btbPredictedPcOut,
-	input  logic [31:0]	btbCalculatedPcIn,
-	input  logic [31:0]	btbCurrentPcIn,
-	input  logic [31:0]	btbExStagePcIn
+	input  logic 		btb_wren,			// BTB wren
+	input  logic 		btb_hit_ex,			// BTB hit from execute stage
+	output logic		btb_hit,			// Hit in BTB
+	output logic [31:0]	btb_predicted_pc,		// Predicted target address if BTB hit
+	input  logic [31:0]	btb_calculated_pc,		// Calculated branch target from ALU - write in BTB
+	input  logic [31:0]	btb_current_pc,			// Current PC - to read BTB
+	input  logic [31:0]	btb_exstage_pc			// PC from execute stage - to write BTB
 
 );
-	localparam associativity = 2;
-	localparam totalSets     = ((`BTB_SIZE/4)/2);		//block size is 32 and associativity is 2
+	localparam BTB_NUM_WAYS = 2;				// Associativity
+	localparam BTB_NUM_SETS = ((`BTB_SIZE/4)/2);		// Block size is 32
 
-	// structBTB btb [totalSets][associativity];
-	logic        btbValid       [totalSets][associativity];
-	logic        btbLru         [totalSets][associativity];
-	logic [31:0] btbPredictedPc [totalSets][associativity];
-	logic [4:0]  btbTag         [totalSets][associativity];
+	logic        btb_valid      [BTB_NUM_SETS][BTB_NUM_WAYS];
+	logic        btb_lru        [BTB_NUM_SETS][BTB_NUM_WAYS];
+	logic [31:0] btb_target_pc  [BTB_NUM_SETS][BTB_NUM_WAYS];
+	logic [4:0]  btb_tag        [BTB_NUM_SETS][BTB_NUM_WAYS];
 
-	logic [$clog2(totalSets)-1:0]	btbReadIndex, btbWriteIndex;
-	logic [4:0]			hashedTagIf, hashedTagEx;
+	logic [$clog2(BTB_NUM_SETS)-1:0]	btb_rd_idx;
+	logic [$clog2(BTB_NUM_SETS)-1:0]	btb_wr_idx;
+	logic [4:0]				btb_hashed_pc_f;	// Hashed PC - Fetch stage
+	logic [4:0]				btb_hashed_pc_ex;	// Hashed PC - Execute stage
 
-	assign btbReadIndex  = btbCurrentPcIn[$clog2(totalSets)-1:0]; 		
-	assign btbWriteIndex = btbExStagePcIn[$clog2(totalSets)-1:0]; 
+	assign btb_rd_idx = btb_current_pc[$clog2(BTB_NUM_SETS)-1:0]; 		
+	assign btb_wr_idx = btb_exstage_pc[$clog2(BTB_NUM_SETS)-1:0]; 
 
 	//Hasing Pc to 5 bits
-	assign hashedTagIf = btbCurrentPcIn[31:27] ^ btbCurrentPcIn[26:22] ^ btbCurrentPcIn[21:17] ^ btbCurrentPcIn[16:12] ^ btbCurrentPcIn[11:7] ^ btbCurrentPcIn[6:2] ^ btbCurrentPcIn[1:0];
-	assign hashedTagEx = btbExStagePcIn[31:27] ^ btbExStagePcIn[26:22] ^ btbExStagePcIn[21:17] ^ btbExStagePcIn[16:12] ^ btbExStagePcIn[11:7] ^ btbExStagePcIn[6:2] ^ btbExStagePcIn[1:0];
+	assign btb_hashed_pc_f  = btb_current_pc[31:27] ^ btb_current_pc[26:22] ^ btb_current_pc[21:17] ^ btb_current_pc[16:12] ^ btb_current_pc[11:7] ^ btb_current_pc[6:2] ^ btb_current_pc[1:0];
+	assign btb_hashed_pc_ex = btb_exstage_pc[31:27] ^ btb_exstage_pc[26:22] ^ btb_exstage_pc[21:17] ^ btb_exstage_pc[16:12] ^ btb_exstage_pc[11:7] ^ btb_exstage_pc[6:2] ^ btb_exstage_pc[1:0];
 
-	//===========================
-	//	READING FROM BTB
-	//===========================
-
-	// always_comb begin
-	// 	btbHit = 1'b0;
-	// 	btbPredictedPcOut = '0;
-	// 	if (btb[btbReadIndex][0].valid && btb[btbReadIndex][0].tag == hashedTagIf) begin
-	// 		btbHit = 1'b1;
-	// 		btbPredictedPcOut = btb[btbReadIndex][0].predictedPc;
-	// 	end
-	// 	else if (btb[btbReadIndex][1].valid && btb[btbReadIndex][1].tag == hashedTagIf) begin
-	// 		btbHit = 1'b1;
-	// 		btbPredictedPcOut = btb[btbReadIndex][1].predictedPc;
-	// 	end
-	// end
 	always_comb begin
-		if (btbValid[btbReadIndex][0] && btbTag[btbReadIndex][0] == hashedTagIf) begin
-			btbHit = 1'b1;
-			btbPredictedPcOut = btbPredictedPc[btbReadIndex][0];
+		if (btb_valid[btb_rd_idx][0] && btb_tag[btb_rd_idx][0] == btb_hashed_pc_f) begin
+			btb_hit = 1'b1;
+			btb_predicted_pc = btb_target_pc[btb_rd_idx][0];
 		end
-		else if (btbValid[btbReadIndex][1] && btbTag[btbReadIndex][1] == hashedTagIf) begin
-			btbHit = 1'b1;
-			btbPredictedPcOut = btbPredictedPc[btbReadIndex][1];
+		else if (btb_valid[btb_rd_idx][1] && btb_tag[btb_rd_idx][1] == btb_hashed_pc_f) begin
+			btb_hit = 1'b1;
+			btb_predicted_pc = btb_target_pc[btb_rd_idx][1];
 		end
 		else begin
-			btbHit = 1'b0;
-			btbPredictedPcOut = '0;
+			btb_hit = 1'b0;
+			btb_predicted_pc = '0;
 		end
 	end
 
@@ -79,12 +55,12 @@ module proj_btb (
 
 	always @ (posedge clk, negedge rst) begin
 		if(!rst) begin
-			for (int i = 0; i < totalSets; i++) begin
-				for (int j = 0; j < associativity; j++) begin
-					btbValid[i][j]       <= 1'b0;
-					btbLru[i][j]         <= 1'b0;
-					btbTag[i][j]         <= 5'b0; 	
-					btbPredictedPc[i][j] <= 32'b0;
+			for (int i = 0; i < BTB_NUM_SETS; i++) begin
+				for (int j = 0; j < BTB_NUM_WAYS; j++) begin
+					btb_valid[i][j]       <= 1'b0;
+					btb_lru[i][j]         <= 1'b0;
+					btb_tag[i][j]         <= 5'b0; 	
+					btb_target_pc[i][j]   <= 32'b0;
 				end
 			end
 		end
@@ -92,56 +68,23 @@ module proj_btb (
 			//writing only if it is a branch instruction
 			// AND
 			//if BTB was not hit for the branch
-			if (btbWriteEn && hitExStage == 1'b0) begin
-				if (btbLru[btbWriteIndex][0] == 1'b0) begin
-					btbPredictedPc[btbWriteIndex][1] = btbCalculatedPcIn;
-					btbTag[btbWriteIndex][1]         = hashedTagEx;
-					btbValid[btbWriteIndex][1]       = 1'b1;
-					btbLru[btbWriteIndex][1]         = 1'b0;
-					btbLru[btbWriteIndex][0]         = 1'b1;
+			if (btb_wren && btb_hit_ex == 1'b0) begin
+				if (btb_lru[btb_wr_idx][0] == 1'b0) begin
+					btb_target_pc[btb_wr_idx][1] = btb_calculated_pc;
+					btb_tag[btb_wr_idx][1]       = btb_hashed_pc_ex;
+					btb_valid[btb_wr_idx][1]     = 1'b1;
+					btb_lru[btb_wr_idx][1]       = 1'b0;
+					btb_lru[btb_wr_idx][0]       = 1'b1;
 				end
 				else begin
-					btbPredictedPc[btbWriteIndex][0] = btbCalculatedPcIn;
-					btbTag[btbWriteIndex][0]         = hashedTagEx;
-					btbValid[btbWriteIndex][0]       = 1'b1;
-					btbLru[btbWriteIndex][0]         = 1'b0;
-					btbLru[btbWriteIndex][1]         = 1'b1;
+					btb_target_pc[btb_wr_idx][0] = btb_calculated_pc;
+					btb_tag[btb_wr_idx][0]       = btb_hashed_pc_ex;
+					btb_valid[btb_wr_idx][0]     = 1'b1;
+					btb_lru[btb_wr_idx][0]       = 1'b0;
+					btb_lru[btb_wr_idx][1]       = 1'b1;
 				end
 			end
 		end
 	end
-	// always @ (posedge clk, negedge rst) begin
-	// 	if(!rst) begin
-	// 		for (int i = 0; i < totalSets; i++) begin
-	// 			for (int j = 0; j < associativity; j++) begin
-	// 				btb[i][j].valid       <= 1'b0;
-	// 				btb[i][j].Lru         <= 1'b0;
-	// 				btb[i][j].tag         <= 5'b0; 	
-	// 				btb[i][j].predictedPc <= 32'b0;
-	// 			end
-	// 		end
-	// 	end
-	// 	else begin
-	// 		//writing only if it is a branch instruction
-	// 		// AND
-	// 		//if BTB was not hit for the branch
-	// 		if (btbWriteEn && hitExStage == 1'b0) begin
-	// 			if (btb[btbWriteIndex][0].Lru == 1'b0) begin
-	// 				btb[btbWriteIndex][1].predictedPc = btbCalculatedPcIn;
-	// 				btb[btbWriteIndex][1].tag         = hashedTagEx;
-	// 				btb[btbWriteIndex][1].valid       = 1'b1;
-	// 				btb[btbWriteIndex][1].Lru         = 1'b0;
-	// 				btb[btbWriteIndex][0].Lru         = 1'b1;
-	// 			end
-	// 			else begin
-	// 				btb[btbWriteIndex][0].predictedPc = btbCalculatedPcIn;
-	// 				btb[btbWriteIndex][0].tag         = hashedTagEx;
-	// 				btb[btbWriteIndex][0].valid       = 1'b1;
-	// 				btb[btbWriteIndex][0].Lru         = 1'b0;
-	// 				btb[btbWriteIndex][1].Lru         = 1'b1;
-	// 			end
-	// 		end
-	// 	end
-	// end
 
 endmodule

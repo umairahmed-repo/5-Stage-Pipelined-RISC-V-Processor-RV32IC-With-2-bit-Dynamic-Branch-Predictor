@@ -2,53 +2,53 @@
 
 module proj_branchComp (
 
-	output logic 					bcBrEq,
-	output logic 					bcBrLt,
-	input  logic 					bcBrUnsigned,
-	input  logic signed [`BRANCH_PARAM_WIDTH-1:0] 	bcInput1,
-	input  logic signed [`BRANCH_PARAM_WIDTH-1:0] 	bcInput2
+	output logic 					bc_branch_eq,		// Sources are equal
+	output logic 					bc_branch_lt,		// Source 1 is LT source 2
+	input  logic 					bc_branch_unsigned,	// Operand comparison is unsigned
+	input  logic signed [`BRANCH_PARAM_WIDTH-1:0] 	bc_srca,		// Operand 1
+	input  logic signed [`BRANCH_PARAM_WIDTH-1:0] 	bc_srcb			// Operand 2
 	
 );
 
 	always_comb begin
 
 		//check the branch unsigned signal
-		case (bcBrUnsigned)
+		case (bc_branch_unsigned)
 			1'b0: begin
 				//beq
-				if(bcInput1 == bcInput2) begin        					
-					bcBrEq = 1;
-					bcBrLt = 0;
+				if(bc_srca == bc_srcb) begin        					
+					bc_branch_eq = 1;
+					bc_branch_lt = 0;
 				end
 				//blt
-				else if (bcInput1 < bcInput2) begin
-					bcBrEq = 0;
-					bcBrLt = 1;
+				else if (bc_srca < bc_srcb) begin
+					bc_branch_eq = 0;
+					bc_branch_lt = 1;
 				end
 				else begin
-					bcBrEq = 0;
-					bcBrLt = 0;
+					bc_branch_eq = 0;
+					bc_branch_lt = 0;
 				end            		
 			end
 			1'b1: begin
 				//beq unsigned
-				if($unsigned(bcInput1) == $unsigned(bcInput2)) begin        					
-					bcBrEq = 1;
-					bcBrLt = 0;
+				if($unsigned(bc_srca) == $unsigned(bc_srcb)) begin        					
+					bc_branch_eq = 1;
+					bc_branch_lt = 0;
 				end
 				//blt unsigned
-				else if ($unsigned(bcInput1) < $unsigned(bcInput2)) begin        					
-					bcBrEq = 0;
-					bcBrLt = 1;
+				else if ($unsigned(bc_srca) < $unsigned(bc_srcb)) begin        					
+					bc_branch_eq = 0;
+					bc_branch_lt = 1;
 				end
 				else begin        					
-					bcBrEq = 0;
-					bcBrLt = 0;
+					bc_branch_eq = 0;
+					bc_branch_lt = 0;
 				end                
 			end
 			default: begin
-				bcBrEq = 1'b0;
-				bcBrLt = 1'b0;
+				bc_branch_eq = 1'b0;
+				bc_branch_lt = 1'b0;
 			end
 		endcase
 	end

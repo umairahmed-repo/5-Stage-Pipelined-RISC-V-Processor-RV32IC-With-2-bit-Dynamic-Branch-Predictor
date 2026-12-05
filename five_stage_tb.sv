@@ -55,10 +55,10 @@ module proj_testbench;
         rst = 1'b1;
 
         // Load instruction memory
-        $readmemh("inst.bin", dut.dp.imem.instMemory);
+        $readmemh("inst.bin", dut.dp.imem.inst_mem);
 
         $display("[%0t] Instruction memory loaded from inst.bin", $time);
-        $display("[%0t] Initial PC = 0x%08X", $time, dut.dp.pc.pcOut);
+        $display("[%0t] Initial PC = 0x%08X", $time, dut.dp.pc.pc);
         $display("");
 
         // Determine simulation duration
@@ -106,11 +106,11 @@ module proj_testbench;
         $display("Non-zero registers:");
 
         for (i = 0; i < 32; i = i + 1) begin
-            if (dut.dp.regFile.registerFile[i] != 32'h00000000) begin
+            if (dut.dp.regFile.register_file[i] != 32'h00000000) begin
                 $display("  x%0d = 0x%08X  (%0d)",
                          i,
-                         dut.dp.regFile.registerFile[i],
-                         dut.dp.regFile.registerFile[i]);
+                         dut.dp.regFile.register_file[i],
+                         dut.dp.regFile.register_file[i]);
             end
         end
 
@@ -126,21 +126,14 @@ module proj_testbench;
 
         $display("Non-zero memory locations:");
 
-        for (i = 0; i < $size(dut.dp.datamem.dataMemory); i = i + 1) begin
-            if (dut.dp.datamem.dataMemory[i] != 32'h00000000) begin
+        for (i = 0; i < $size(dut.dp.datamem.data_memory); i = i + 1) begin
+            if (dut.dp.datamem.data_memory[i] != 32'h00000000) begin
                 $display("  Address: 0x%08X | Word Index: %0d | Data: 0x%08X",
                          i * 4,
                          i,
-                         dut.dp.datamem.dataMemory[i]);
+                         dut.dp.datamem.data_memory[i]);
             end
         end
-
-        // // marker word 0x1FC / 4 = word index 127
-        // always @(posedge clk)
-        // if (!done && dut.dp.datamem.dataMemory[127] === 32'h600d600d) begin
-        //     done <= 1;
-        //     $display("DONE at cycle %0d", count_pc);
-        // end
 
         // ========================================================
         // SIMULATION SUMMARY
@@ -164,9 +157,9 @@ module proj_testbench;
         forever begin
             @(posedge clk);
             $display("[%0t] PC=0x%08X | IF/ID=0x%08X ID/EX=0x%08X EX/MEM=0x%08X MEM/WB=0x%08X",
-                $time, dut.dp.pc.pcOut,
-                dut.dp.ifidInstOut, dut.dp.idexInstOut,
-                dut.dp.exmemInstOut, dut.dp.memwbInstOut);
+                $time, dut.dp.pc.pc,
+                dut.dp.instruction_d, dut.dp.instruction_e,
+                dut.dp.instruction_m, dut.dp.instruction_wb);
         end
     end
 
