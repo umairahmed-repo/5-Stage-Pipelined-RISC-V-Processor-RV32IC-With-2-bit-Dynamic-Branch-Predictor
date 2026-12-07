@@ -5,13 +5,15 @@ module proj_ALU (
 	output logic signed [`ALU_SRC_WIDTH-1:0] 	alu_result,		// ALU result
 	input  logic signed [`ALU_SRC_WIDTH-1:0] 	alu_src_a,		// Operand 1
 	input  logic signed [`ALU_SRC_WIDTH-1:0] 	alu_src_b,		// Operand 2
-	input  logic [3:0] 				alu_select		// Op select
+	input  logic [3:0] 				alu_select,		// Op select
+	input  logic					alu_jalr_inst		// Jalr instruction
 	
 );
 
 	always @(*) begin
 		case (alu_select)
-			4'b0000: alu_result = alu_src_a + alu_src_b;						//add, addi	
+			4'b0000: if(alu_jalr_inst) alu_result = (alu_src_a + alu_src_b) & 32'hFFFF_FFFE;	//JALR: RISC-V requires the jump target (rs1 + imm) to have bit 0 cleared
+				 else alu_result = alu_src_a + alu_src_b;					//add, addi
 			4'b0001: alu_result = alu_src_a - alu_src_b;						//sub
 			4'b0010: alu_result = alu_src_a ^ alu_src_b;						//xor, xori
 			4'b0011: alu_result = alu_src_a | alu_src_b;						//or, ori

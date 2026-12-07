@@ -275,6 +275,7 @@ module proj_datapath (
 
 	proj_ALU alu(	.alu_result(alu_result_e),
 			.alu_select(alu_sel_e),
+			.alu_jalr_inst(instruction_e[6:0] == 7'b1100111),
 			.alu_src_a(alu_src_a_fn),
 			.alu_src_b(alu_src_b_fn));
 
