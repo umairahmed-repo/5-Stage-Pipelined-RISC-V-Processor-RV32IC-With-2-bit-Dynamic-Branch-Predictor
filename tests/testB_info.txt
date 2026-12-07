@@ -1,0 +1,3 @@
+name=Branches, JAL and JALR
+end_pc=0000028C
+instructions=156

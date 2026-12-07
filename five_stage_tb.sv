@@ -1,5 +1,3 @@
-
-
 `include "five_stage_lib.svh"
 `include "five_stage_ALU.sv"
 `include "five_stage_branchcomp.sv"
@@ -28,6 +26,8 @@ module proj_testbench;
     integer cycle_count;
     integer count_pc;
     integer timeout_cycles;
+    integer fd;
+    reg [8*256-1:0] result_file;
 
     // Run configuration
     localparam integer RUN_CYCLES = 700;
@@ -71,6 +71,10 @@ module proj_testbench;
                 $display("[%0t] Run duration overridden: %0d cycles",
                          $time, timeout_cycles);
         end
+
+        result_file = "results.txt";
+        if ($value$plusargs("RESULT_FILE=%s", result_file))
+            $display("[%0t] Result file: %0s", $time, result_file);
 
         // Run processor
         $display("------------------------------------------------------------");
@@ -134,6 +138,17 @@ module proj_testbench;
                          dut.dp.datamem.data_memory[i]);
             end
         end
+
+        fd = $fopen(result_file, "w");
+        for (i = 0; i < 32; i = i + 1) begin
+            if (dut.dp.regFile.register_file[i] != 32'h00000000)
+                $fdisplay(fd, "REG x%0d 0x%08X", i, dut.dp.regFile.register_file[i]);
+        end
+        for (i = 0; i < $size(dut.dp.datamem.data_memory); i = i + 1) begin
+            if (dut.dp.datamem.data_memory[i] != 32'h00000000)
+                $fdisplay(fd, "MEM 0x%08X 0x%08X", i * 4, dut.dp.datamem.data_memory[i]);
+        end
+        $fclose(fd);
 
         // ========================================================
         // SIMULATION SUMMARY
